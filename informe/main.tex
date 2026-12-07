@@ -1,0 +1,667 @@
+\documentclass{article}
+
+\usepackage[final]{neurips_2022} %permite autor
+\usepackage{graphicx}
+\graphicspath{{TP1_imag/}}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage[spanish]{babel} %lo agregué para referencias finales en español sino #references"
+ 
+\title{Análisis comparativo de topologías y modularidad en dos redes humanas: una red clandestina y una red institucional*}
+
+\author{Jessica Aquino, Pedro Cataño, Silvana Contreras, Christian Lombardo }
+\date{Mayo 2025}  %la plantilla no lo muestra
+
+\makeatletter
+\renewcommand{\@notice}{} %esto quita la nota al pie de pag 1 de la plantilla
+\renewcommand{\ftype@noticebox}{0} % Esto reduce el formato del aviso a 0
+\makeatother
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\textit{Mayo 2025} % Fecha manual
+\end{center}
+
+\renewcommand{\thefootnote}{}%
+\footnotetext{*Desarrollado en el marco de \textbf{Data Mining en Ciencia y Tecnología}, a cargo de Sebastián Romano, Maestría en Ciencia de Datos e IA, Facultad de Ciencias Exactas y Naturales, Universidad de Buenos Aires (2025).}%
+\addtocounter{footnote}{-1} % Evita que la siguiente footnote se salte un número
+\renewcommand{\thefootnote}{\arabic{footnote}} % Restaura la numeración normal
+
+\begin{abstract}
+Este trabajo parte del interés por comparar redes humanas de contacto que responden a lógicas organizativas opuestas: una institucional y abierta, y otra clandestina y compartimentada. Para ello se seleccionaron dos grafos reales de comunicaciones: la red Email-EU (correos electrónicos entre empleados de una institución europea) y la red Terroristas (contactos entre involucrados en los atentados de Madrid de 2004). El objetivo es caracterizar sus topologías, detectar diferencias en la distribución de centralidades, analizar su robustez estructural y explorar sus comunidades. Se aplicaron métricas clásicas de teoría de grafos y se compararon ambas redes con prototipos. Los resultados muestran que ambas redes presentan propiedades de mundo pequeño, aunque con diferencias: Email-EU posee mayor dispersión de grados y robustez estructural, mientras que Terroristas es más densa y vulnerable a ataques dirigidos. El análisis de comunidades revela una modularidad alta en ambas, aunque con distinta segmentación. Concluimos que las exigencias funcionales —eficiencia en entornos institucionales y compartimentación en redes encubiertas— se reflejan en sus arquitecturas topológicas. La comparación con prototipos sugiere que ninguna red modelo logra capturar simultáneamente todas las propiedades observadas, lo que evidencia la complejidad estructural de las redes humanas reales.  
+  \end{abstract}
+
+\section{Introducción}
+\label{headings}
+
+El análisis de redes complejas ha demostrado ser una herramienta poderosa para comprender fenómenos estructurales y dinámicos en sistemas sociales, tecnológicos y biológicos. 
+
+En este trabajo nos proponemos aplicar conceptos fundamentales de teoría de grafos al estudio de dos redes humanas reales de contacto: una red de correos electrónicos en una institución europea de investigación (Email-EU), y una red de vínculos entre individuos acusados de participar en los atentados de Madrid en 2004 (Terroristas). Ambas presentan estructuras diferenciadas en cuanto a tamaño, densidad y propiedades topológicas, lo que permite contrastar modelos de organización formal y clandestina.
+
+La elección de estos datasets se basa en su potencial para explorar cómo diferentes objetivos funcionales (eficiencia comunicacional en un entorno laboral frente a compartimentación en una red ilegal) se reflejan en la arquitectura de los grafos. Para ello, se analizarán sus atributos de manera comparativa con prototipos de redes, sus centralidades, su robustez y la modularidad.
+
+Diversos estudios han aplicado el análisis de redes sociales al estudio de organizaciones clandestinas, destacando su utilidad para comprender la estructura y las vulnerabilidades de estos sistemas (Zech, 2016 y  Diesner, 2005) \cite{zech2016, diesner2005}. Algunos autores han enfatizado las diferencias estructurales entre redes encubiertas y abiertas (Clark, 2016 y Campbell 2016)\cite{clark2016, campbell2016}, lo cual respalda la comparación desarrollada en este trabajo.
+
+La aplicación de este enfoque a entornos organizacionales formales también ha sido documentada en estudios previos. Por ejemplo, Kumar y Gupta (2022) analizaron la red de correos electrónicos de una institución europea utilizando métricas clásicas de grafos, e identificaron propiedades de mundo pequeño y la existencia de nodos clave en la estructura comunicacional \cite{isroset2022}. Por su parte, Clarke y Preece (2019) abordaron el análisis de redes institucionales desde una perspectiva que combina el estudio estructural con consideraciones éticas sobre la trazabilidad de roles jerárquicos a partir de los patrones de interacción \cite{mdpi2019}.
+
+Estos antecedentes confirman el potencial del estudio de grafos para revelar dinámicas internas complejas en organizaciones humanas.
+
+Nuestro análisis preliminar de estas propiedades topológicas revela patrones sobre los cuales se plantean las siguientes hipótesis: se espera que la red Terroristas presente una estructura de compartimentos rígidos, reflejada en un alto coeficiente de clustering y una modularidad fuerte, resultado de estrategias de compartimentación y seguridad operativa. En esta red será más relevante la centralidad de intermediación (puentes entre células). En contraste, en Email-EU, se anticipa una estructura más abierta, con múltiples puentes interdepartamentales que favorecen la eficiencia global de la comunicación. Aquí es más relevante la centralidad de cercanía para facilitar la integración de información en la organización.
+
+En función de estas ideas, el presente trabajo se propone responder a las siguientes preguntas:
+
+\begin{itemize}
+    \item ¿La red de contactos terroristas presenta efectivamente una organización más modular y agrupada que la red de correos corporativos?
+    \item ¿En qué medida difieren los roles de los nodos de alta centralidad entre una red de comunicación formal (Email-EU) y una red clandestina (Terroristas)?
+    \item ¿Qué correlato tiene esta diferencia estructural en la robustez ante ataques dirigidos o fallas?
+    \item ¿Hasta qué punto las comunidades detectadas automáticamente en Email-EU reflejan la estructura funcional real de la organización (departamentos)?
+\end{itemize}
+
+Este abordaje permitirá explorar cómo las exigencias funcionales —seguridad en redes clandestinas vs. eficiencia en redes formales— se manifiestan en la arquitectura global de las redes humanas.
+
+\section{Metodología}
+
+Para abordar las preguntas que guían este trabajo y obtener una visión integral sobre las similitudes y diferencias estructurales entre redes con propósitos y lógicas comunicacionales tan dispares se optó por un enfoque basado en teoría de grafos.
+
+Se trabajó con dos redes reales: la red Terroristas y la red Email-EU, que se describen en el siguiente punto. Además de analizar estas redes empíricas, se consideraron cuatro modelos clásicos de generación de grafos —Erdős–Rényi (ER), Watts–Strogatz (WS), Barabási–Albert (BA) y Holme-Kim (HK)— como referencias para contrastar sus propiedades.
+
+Para realizar una comparación significativa entre las redes reales y los modelos prototípicos, se ajustaron los parámetros para que coincidan, en la medida de lo posible, con las características estructurales básicas de las redes reales, en particular el número de nodos y enlaces (o densidad). 
+\begin{itemize}
+    \item{\textbf{Metodología para la creación de los prototipos} 
+    Para el prototipo ER se utilizó la función \verb|nx.erdos_renyi_graph(n, p)| del paquete NetworkX. El valor de $p$ se calculó como $p = \frac{2m}{n(n-1)}$, siendo $n$ el número de nodos de la red real y $m$ la cantidad de enlaces. Esta fórmula deriva del hecho de que el número esperado de enlaces en un grafo ER es $p \cdot \frac{n(n-1)}{2}$, por lo tanto, despejamos $p$ para igualar el número de enlaces esperados al de la red real.
+    
+    Para el modelo WS se utilizó la función \verb|nx.watts_strogatz_graph(n, k, p)| donde: $k$ fue estimado como el grado medio de la red real, calculado como $k = \text{round}\left(\frac{2m}{n}\right)$, y ajustado para que sea un número par. $p$ se fijó en 0.03 para la comparación de distribuciones de grado, un valor comúnmente adoptado para obtener una estructura small-world con alto clustering; en la comparación de clustering y distancias se usó $p = 0.1$. Este modelo genera una red regular con $k$ nodos vecinos, con posibilidad de reconexión aleatoria según $p$ \cite{WS}.
+    
+    Para el prototipo Barabási–Albert (BA) se utilizó la función \verb|nx.barabasi_albert_graph(n, m)| con $m$ estimado como $m = \text{round}\left(\frac{m_{\text{real}}}{n_{\text{real}}}\right)$. Este valor asegura que la densidad de enlaces en la red generada sea similar a la real. El modelo BA agrega nodos secuencialmente, conectándolos a $m$ nodos existentes según un mecanismo de attachment preferencial\cite{BA}.
+    
+    Por último, para el modelo Holme–Kim (HK) se empleó la función \verb|nx.powerlaw_cluster_graph(n, m, p)| con el mismo valor de $m$ utilizado en BA, y $p$ fijado en 0.3. Este modelo extiende BA al incorporar cierre de triángulos locales con probabilidad $p$, permitiendo generar redes con cola pesada y mayor clustering que BA. El valor de $p = 0.3$ se eligió como valor intermedio comúnmente utilizado en la literatura para lograr una triangulación significativa sin destruir la estructura libre de escala\cite{HK}.}
+
+    \item{\textbf{Metodología para la generación de instancias de los prototipos en la comparación de clustering y distancias.}
+    Dado que la generación de instancias ER para la red TerroristUnweighted resultó ocasionalmente en grafos no conectados, se procedió a calcular las distancias medias utilizando la componente gigante de esta red cuando fue necesario. En el caso de EmailGiant, no se detectaron errores en el cálculo, por lo que asumimos conectividad suficiente en las instancias generadas.}
+\end{itemize}
+
+
+El análisis se centró en comparar métricas clave de teoría de redes, tales como la distribución de grados, el coeficiente de clustering, los caminos mínimos, la robustez estructural y medidas de centralidad (grado e intermediación). Además, se evaluó la modularidad como criterio para la detección de comunidades dentro de cada red. Para ello, se aplicaron los algoritmos de \textit{Louvain} y \textit{Girvan-Newman}, los cuales permiten identificar particiones óptimas de la red basadas en estructuras comunitarias: el primero mediante la optimización jerárquica de la modularidad y el segundo a través de la eliminación progresiva de enlaces con alta intermediación.
+
+
+\section{Descripción de los datos}
+\label{headings}
+\subsection{Presentación y contexto}
+\label{headings}
+
+En este trabajo se utilizan dos redes reales de contactos humanos, de naturaleza y contexto muy distintos:
+
+\begin{itemize}
+    % \item \textbf{Email-EU}: red de comunicaciones por correo electrónico en una institución europea de investigación. Cada nodo representa una persona y cada enlace representa el intercambio de al menos un correo entre dos individuos. Además, se cuenta con información adicional sobre la pertenencia de cada nodo (persona) a un departamento específico. El conjunto de datos está disponible en~\href{https://drive.google.com/file/d/1UrCkxyjWp2SU7gr8m0XTmx_1ZiGwrE88/view?usp=drive_link}{este enlace}.
+
+    % \item \textbf{Terroristas}: red de contactos entre supuestos terroristas involucrados en los atentados al tren en Madrid (2004). Cada nodo representa a un individuo y cada enlace indica la existencia de un contacto entre dos personas, reconstruido a partir de fuentes periodísticas. En este caso, no se dispone de etiquetas adicionales, pero sí de pesos que indican la cantidad de contactos entre cada nodo. El conjunto de datos puede consultarse~\href{https://drive.google.com/file/d/1xvzigpXei7L89_XgnifpgGQxzbPHxW_J/view?usp=drive_link}{aquí}.
+
+
+    \item Email-EU: red de comunicaciones por correo electrónico en una institución europea de investigación. Cada nodo representa una persona y cada enlace representa el intercambio de al menos un correo entre dos individuos. Además, se cuenta con información adicional sobre la pertenencia de cada nodo (persona) a un departamento específico. \href{https://drive.google.com/file/d/1UrCkxyjWp2SU7gr8m0XTmx_1ZiGwrE88/view?usp=drive_link}{Dataset Email-EU}
+    \item Terroristas: red de contactos entre supuestos terroristas involucrados en los atentados a un tren en Madrid (2004). Cada nodo representa a un individuo, y cada enlace indica la existencia de un contacto entre dos personas, reconstruido a partir de fuentes periodísticas. En este caso, no se dispone de etiquetas adicionales, pero sí con los pesos que indican la cantidad de contactos entre cada nodo. \href{https://drive.google.com/file/d/1xvzigpXei7L89_XgnifpgGQxzbPHxW_J/view?usp=drive_link}{Dataset Terroristas}
+\end{itemize}
+
+\subsection{Características generales de los datasets}
+\label{headings}
+
+% Una primera aproximación a la estructura de estas redes se muestra en el Cuadro~\ref{tabla-caracteristicas}.
+
+Una primera aproximación a la estructura de estas redes se resume en el Cuadro~\ref{tabla-caracteristicas}.
+
+\begin{table}[H]
+  \caption{Características generales de los grafos analizados}
+  \label{tabla-caracteristicas}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    & \textbf{Email-EU} & \textbf{Terrorist} \\
+    \midrule
+    Nodos                          & 1005                     & 64                      \\
+    Enlaces                        & 16706                    & 243                     \\
+    Tipo de red                    & No dirigida              & No dirigida             \\
+    ¿Pesada?                       & No                       & Sí                      \\
+    ¿Conectada?                    & No                       & Sí                      \\
+    Densidad                       & 0.0331                   & 0.1206                  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Como la red Email-EU es no conectada, se trabajó con su componente gigante sin autoenlaces (emailGiant). La red Terroristas es pesada: el peso de cada enlace indica la cantidad de contactos entre dos personas. Para decidir si binarizarla y con qué umbral, se construyó la red que conserva solo los enlaces con peso mayor o igual a cada umbral posible (Figura~\ref{fig:umbral_binarizacion}). El 88\% de los enlaces tiene peso 1, y cualquier umbral mayor que 1 desarma la red: con umbral 2 la densidad cae de 0,121 a 0,014, por debajo de la de emailGiant, la componente gigante se reduce a 14 de 64 nodos y 46 personas quedan aisladas. El único umbral que preserva la estructura es 1, es decir, conservar todos los enlaces sin peso (TerroristUnweighted).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.95\textwidth]{figuras_nuevas/terroristas_umbral_binarizacion.png}
+  \caption{Densidad y conectividad de la red Terroristas según el umbral de peso usado para binarizarla.}
+  \label{fig:umbral_binarizacion}
+\end{figure}
+
+Usar la red sin pesos tiene un costo bajo para este análisis. El ranking de centralidad casi no cambia al incorporar los pesos: la correlación de Spearman entre grado y fuerza (suma de pesos) es 0,99, y entre la intermediación sin pesos y con pesos (distancia = 1 / peso) es 0,93; 8 y 9 de los 10 nodos más centrales coinciden, respectivamente. Los pesos se retoman en el análisis de comunidades (Sección~\ref{sec:comunidades}). Las propiedades de los grafos analizados se resumen en el Cuadro~\ref{tabla-subgrafos}.
+
+% Sin embargo, como la red Email-EU es no conectada, se trabajará con la componente gigante “emailGiant” sin autoenlaces. Además, debido a que la red Terroristas es una red pesada, se quitarán los pesos y se utilizará como red “TerroristUnweighted” sin autoenlaces. Estos nuevos grafos tienen las siguientes características (ver Cuadro~\ref{tabla-subgrafos}).
+
+
+\begin{table}[H]
+  \caption{Propiedades topológicas de los subgrafos analizados}
+  \label{tabla-subgrafos}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    & \textbf{emailGiant} & \textbf{TerroristUnweighted} \\
+    \midrule
+    Nodos                        & 986                      & 64                       \\
+    Enlaces                      & 16064                    & 243                      \\
+    Tipo de red                  & No dirigida              & No dirigida              \\
+    ¿Pesada?                     & No                       & No                       \\
+    ¿Conectada?                  & Sí                       & Sí                       \\
+    Densidad                     & 0.0318                   & 0.1206                   \\
+    Grado promedio $<k>$         & 32.58                    & 7.59                     \\
+    Nodo con $k_{\max}$          & Nodo 160, grado 345      & Nodo 0, grado 29         \\
+    Nodo con $k_{\min}$          & Nodo 449, grado 1        & Nodo 34, grado 1         \\
+    Coef. de clustering $<C>$    & 0.41                     & 0.62                     \\
+    Distancia media              & 2.59                     & 2.69                     \\
+    Eficiencia global            & 0.42                     & 0.45                     \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+La interpretación de estas propiedades motivó las preguntas que guian este trabajo y que fueron planteadas en la Introducción. 
+
+\paragraph{Observaciones sobre las propiedades topológicas de ambas redes}
+Una primera diferencia estructural significativa entre los subgrafos analizados es su densidad. Mientras que el subgrafo emailGiant (Figura~\ref{fig:grafos_prop_topologicas}\subref{fig:grafos_prop_topologicas_email}) presenta una densidad de 0.03, TerroristUnweighted alcanza un valor de 0.12. Esta diferencia sugiere que, en proporción a su tamaño, la red de contactos entre terroristas está mucho más densamente conectada que la red de correos electrónicos (Figura~\ref{fig:grafos_prop_topologicas}\subref{fig:grafos_prop_topologicas_terr}). Si bien emailGiant cuenta con muchos más nodos y enlaces en términos absolutos, la menor densidad indica una estructura más laxa, con menor probabilidad de conexión entre pares aleatorios de nodos. En cambio, la mayor densidad en TerroristUnweighted puede reflejar una organización más cerrada y altamente interconectada entre miembros, coherente con las necesidades de coordinación en células pequeñas.
+
+% \paragraph{Observaciones sobre las propiedades topológicas de ambas redes}
+% Una primera diferencia estructural significativa entre los subgrafos analizados es su densidad. Mientras que el subgrafo emailGiant (ver Figura~\ref{fig:grafos_prop_topologicas}\subref{fig:grafos_prop_topologicas_email}) presenta una densidad de 0.0331, TerroristUnweighted alcanza un valor de 0.1206 (ver Figura~\ref{fig:grafos_prop_topologicas}\subref{fig:grafos_prop_topologicas_terr}). Esta diferencia sugiere que, en proporción a su tamaño, la red de contactos entre terroristas está mucho más densamente conectada que la red de correos electrónicos. Si bien emailGiant cuenta con muchos más nodos y enlaces en términos absolutos, la menor densidad indica una estructura más laxa, con menor probabilidad de conexión entre pares aleatorios de nodos. En cambio, la mayor densidad en TerroristUnweighted puede reflejar una organización más cerrada y altamente interconectada entre miembros, coherente con las necesidades de coordinación en células pequeñas.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{TP1_imag/emailgiant grafo.png}
+    \caption{emailGiant}
+    \label{fig:grafos_prop_topologicas_email}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{TP1_imag/terrorist grafo.png}
+    \caption{Terroristas}
+    \label{fig:grafos_prop_topologicas_terr}
+  \end{subfigure}
+  \caption{Grafos}
+  \label{fig:grafos_prop_topologicas}
+\end{figure}
+
+% En la red Email-EU se observa una distribución de grados con cola pesada y caída suave cuando se lo visualiza en escala log-log, indicando la presencia de múltiples nodos de grado medio-alto (ver Figura~\ref{fig:distrib_grado_log}), versus la distribución lineal mostrada en la Figura~\ref{fig:distrib_grado_lin}. Esta concentración sugiere una estructura de "mundo pequeño" típica de redes sociales abiertas, donde no solo existen superhubs, sino también varios nodos relevantes en la comunicación. En la red TerroristUnweighted, en cambio, la distribución de grados cae de forma más abrupta. Se detecta un nodo con grado significativamente superior al promedio, lo cual, dado el tamaño reducido del grafo, puede interpretarse como un superhub moderado. Este nodo cumple un rol de conectividad crítica entre células aisladas, en coherencia con la lógica de compartimentación operativa propia de redes clandestinas.
+
+En la red Email-EU se observa una distribución de grados con cola pesada y caída suave cuando se lo visualiza en escala log-log indicando la presencia de múltiples nodos de grado medio-alto (Figura~\ref{fig:distrib_grado_log}, frente a la escala lineal de la Figura~\ref{fig:distrib_grado_lin}). Esta concentración sugiere una estructura de "mundo pequeño" típica de redes sociales abiertas, donde no solo existen superhubs, sino también varios nodos relevantes en la comunicación. En la red TerroristUnweighted, en cambio, la distribución de grados cae de forma más abrupta. Se detecta un nodo con grado significativamente superior al promedio, lo cual, dado el tamaño reducido del grafo, puede interpretarse como un superhub moderado. Este nodo cumple un rol de conectividad crítica entre células aisladas, en coherencia con la lógica de compartimentación operativa propia de redes clandestinas.
+
+\begin{figure} [H] %fuerza la ubicación
+  \centering
+  \includegraphics[width=.90\textwidth]{TP1_imag/grado lin.png}
+%  \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+  \caption{Distribución de grado (lineal)}
+  \label{fig:distrib_grado_lin}
+\end{figure}
+
+\begin{figure} [H] %fuerza la ubicación
+  \centering
+  \includegraphics[width=.90\textwidth]{TP1_imag/grado log.png}
+%  \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+  \caption{Distribución de grado (log)}
+    \label{fig:distrib_grado_log}
+\end{figure}
+
+Ambas redes presentan coeficientes de clustering relativamente altos, aunque TerroristUnweighted alcanza un valor aún mayor (0.62 frente a 0.41 en emailGiant). Esto sugiere que, en ambos casos, los contactos tienden a formar grupos cerrados, aunque por motivaciones distintas (eficiencia interna en Email-EU, seguridad operativa en Terroristas).
+
+En cuanto a eficiencia global y distancia media, las dos redes muestran distancias mínimas medias cortas, propias de estructuras de tipo "mundo pequeño" que permiten una comunicación o coordinación eficiente. Profundizaremos estas observaciones en las secciones que siguen. 
+
+\section{Resultados y discusión}
+\subsection{Comparación con prototipos}
+
+\subsubsection{Distribución de grado}
+Se comparó la distribución de grado de los datasets con la de una instancia de los prototipos ER, WS, BA y HK ajustando los parámetros con el objetivo de hacer coincidir el número de nodos y enlaces (o densidad) con las redes observadas. 
+
+El prototipo ER muestra una distribución de grados altamente concentrada en un valor medio, un comportamiento clásico de este tipo de modelos y que no se parece en nada a la cola de la distribución de emailGiant. El prototipo WS también muestra mucha concentración en un valor medio y no modela bien la dispersión real de grados de emailGiant. El prototipo BA sí tiene una cola pesada como emailGiant, pero con una caída más lineal en la visualización en escala logarítmica, esto es un comportamiento típico del ``preferential attachment''. En el caso de emailGiant hay muchísimos nodos de grado medio-alto, en cambio en BA la mayoría de los nodos se quedan con grados bajos y muy pocos se convierten en hubs. Si bien BA es el que más se parece en forma general, tiene menos dispersión y menos clustering que emailGiant (Figuras~\ref{fig:email_distrib_grado_comparacion_lin} y~\ref{fig:email_distrib_grado_comparacion_log}). 
+\begin{figure} [H] %fuerza la ubicación
+  \centering
+  \includegraphics[width=.90\textwidth]{TP1_imag/emailgiant prot lin.png}
+%  \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+  \caption{Distribución de grado (lin) - comparación prototipos - emailGiant}
+  \label{fig:email_distrib_grado_comparacion_lin}
+\end{figure}
+
+\begin{figure} [H] %fuerza la ubicación
+  \centering
+  \includegraphics[width=.90\textwidth]{TP1_imag/emailgiant prot log.png}
+%  \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+  \caption{Distribución de grado (log) - comparación prototipos -emailGiant}
+  \label{fig:email_distrib_grado_comparacion_log}
+\end{figure}
+
+El prototipo ER está más concentrado en grados bajos con caída abrupta, no refleja bien la distribución de grados más dispersa de TerroristUnweighted. El prototipo WS, que se podría suponer sería más adecuado para redes compartimentadas y homogéneas como la de Terroristas, muestra una distribución extremadamente concentrada que se aleja mucho de la distribución real de la red. El prototipo BA logra modelar más dispersión, sin embargo genera demasiados nodos de grado bajo comparado con la red real. No obstante, junto con HK, es la más parecida. El prototipo HK, que se incluyó también para esta red, genera una distribución muy similar a la de BA: el cierre de triángulos modifica el clustering pero casi no cambia la distribución de grado (Figuras~\ref{fig:terr_distrib_grado_comparacion_lin} y~\ref{fig:terr_distrib_grado_comparacion_log}). 
+
+\begin{figure} [H] %fuerza la ubicación
+  \centering
+  \includegraphics[width=.90\textwidth]{figuras_nuevas/terrunw_prot_lin.png}
+%  \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+  \caption{Distribución de grado (lin) - comparación prototipos - TerroristUnweighted}
+  \label{fig:terr_distrib_grado_comparacion_lin}
+\end{figure}
+
+\begin{figure} [H] %fuerza la ubicación
+  \centering
+  \includegraphics[width=.90\textwidth]{figuras_nuevas/terrunw_prot_log.png}
+%  \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+  \caption{Distribución de grado (log) - comparación prototipos - TerroristUnweighted}    \label{fig:terr_distrib_grado_comparacion_log}
+\end{figure}
+
+Para cerrar esta sección se comparan las distribuciones de ambas redes con sus prototipos mediante la distribución complementaria acumulada, $P(\text{grado} \geq k)$, en escala log-log (Figura~\ref{fig:ccdf_prototipos}). Esta visualización reemplaza a la de histogramas superpuestos: no depende de cómo se agrupen los grados en intervalos y muestra la cola sin ruido, que es justamente donde se distinguen las redes con hubs de las homogéneas. En emailGiant, ER y WS caen de golpe cerca del grado medio, mientras que BA y HK siguen la forma de la cola, aunque la curva real queda por encima de ambos entre los grados 30 y 200: la red tiene más nodos de grado medio-alto que los que produce el attachment preferencial. Además, la red real tiene nodos de grado muy bajo que ningún prototipo genera, porque BA y HK parten de un grado mínimo igual a $m$. En TerroristUnweighted, BA y HK son los que mejor siguen la cola, y WS es el que más se aleja.
+
+% El prototipo ER está más concentrado en grados bajos con caída abrupta, lo que no refleja bien la distribución de grados más dispersa de \textit{TerroristUnweighted}. El prototipo WS, que se podría suponer más adecuado para redes compartimentadas y homogéneas como la de Terroristas, muestra una distribución extremadamente concentrada que se aleja mucho de la distribución real de la red. El prototipo BA logra modelar una mayor dispersión; sin embargo, genera demasiados nodos de grado bajo en comparación con la red real. No obstante, sigue siendo la más parecida de las tres (ver Figuras~\ref{fig:terr_distrib_grado_comparacion_lin} y~\ref{fig:terr_distrib_grado_comparacion_log}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figuras_nuevas/ccdf_grado_prototipos.png}
+  \caption{Distribución complementaria acumulada del grado de cada red y de una instancia de cada prototipo (escala log-log).}
+  \label{fig:ccdf_prototipos}
+\end{figure}
+
+\subsubsection{Coeficiente de clustering medio y distancia mínima media}
+Se analizó el coeficiente de clustering medio y la distancia mínima media de los datasets con los de 20 instancias de los prototipos (Cuadros~\ref{tabla-comparacion-email} y~\ref{tabla-comparacion-terrorist}). 
+
+\begin{table}[H]
+  \caption{Clustering medio y distancia mínima media (comparación con prototipos) emailGiant}
+  \label{tabla-comparacion-email}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Métrica} & \textbf{Clustering promedio} & \textbf{Distancia mínima media} \\
+    \midrule
+    \textbf{emailGiant (real)} & 0.4071                 & 2.5869 \\
+    ER (media ± std)           & $0.0330 \pm 0.0007$    & $2.2963 \pm 0.0074$ \\
+    WS (media ± std)           & $0.5339 \pm 0.0039$    & $2.7468 \pm 0.0054$ \\
+    BA (media ± std)           & $0.0835 \pm 0.0023$    & $2.2855 \pm 0.0047$ \\
+    HK (media ± std)           & $0.1290 \pm 0.0027$    & $2.2346 \pm 0.0061$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \caption{Clustering medio y distancia mínima media (comparación con prototipos) TerroristUnweighted}
+  \label{tabla-comparacion-terrorist}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Métrica} & \textbf{Clustering promedio} & \textbf{Distancia mínima media} \\
+    \midrule
+    \textbf{TerroristUnweighted (real)} & 0.6223                 & 2.6910 \\
+    ER (media ± std)                    & $0.1227 \pm 0.0193$    & $2.2346 \pm 0.0649$ \\
+    WS (media ± std)                    & $0.4897 \pm 0.0243$    & $2.6753 \pm 0.0844$ \\
+    BA (media ± std)                    & $0.2192 \pm 0.0348$    & $2.1930 \pm 0.0239$ \\
+    HK (media ± std)                    & $0.3176 \pm 0.0338$    & $2.1926 \pm 0.0267$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+En el análisis comparativo del coeficiente de clustering medio para ambas redes (emailGiant y TerroristUnweighted), se observan resultados de gran similitud. El modelo WS es el que encuentra un valor más parecido al de las redes reales, los otros prototipos resultan en coeficientes muy bajos de clustering. En cuanto a la distancia mínima media, los valores de todos los modelos son relativamente parecidos, por lo cual no hay una ventaja significativa en la modelización entre los distintos prototipos. Sin embargo, es WS el que más se parece al valor real de ambas redes (Figura~\ref{fig:clustering_distancia}). 
+
+Se incluyó el prototipo HK para ambas redes. Si bien logra un mayor clustering que BA (0.13 frente a 0.08 en emailGiant y 0.32 frente a 0.22 en TerroristUnweighted), su valor sigue siendo significativamente inferior al coeficiente de clustering real observado (0.41 y 0.62). Además, su distancia mínima media resultó inferior, indicando que tampoco reproduce de manera adecuada la estructura de la red real.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/emailgiant_clust_dist.png}
+    \caption{emailGiant}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/terrunw_clust_dist.png}
+    \caption{TerroristUnweighted}
+  \end{subfigure}
+  \caption{Clustering medio y distancia mínima media (comparación con prototipos)}
+  \label{fig:clustering_distancia}
+\end{figure}
+
+En resumen, WS produce alto clustering y distancias cortas que se ajustan a las características de las redes observadas. ER, BA y HK no logran reproducir bien esta característica.
+
+La comparación sugiere que ER no modela adecuadamente ninguno de los datasets, dado su bajo clustering y distribución concentrada. WS reproduce razonablemente bien el fenómeno de alto clustering y distancias cortas observado en ambas redes, aunque su distribución de grados no captura la heterogeneidad de ninguna de ellas. BA es el prototipo que mejor expresa la dispersión de las distribuciones de ambas redes aunque con limitaciones. Estas comparaciones muestran que, si bien los prototipos ofrecen intuiciones útiles, las redes humanas reales combinan mecanismos de formación múltiples y modelarlas requiere considerar no solo el grado y la distancia, sino también la modularidad y los roles de los nodos centrales.
+
+
+\subsection{Análisis de centralidad de los nodos}
+Se determinó la centralidad de intermediaciones y de grado para cada grafo. En las figuras, cada centralidad se representa a la vez en el tamaño y en el color del nodo, y los nodos se dibujan de menor a mayor centralidad para que los más centrales queden siempre visibles por encima del resto.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/centralidad_terr_intermediacion.png}
+    \caption{Intermediación}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/centralidad_terr_grado.png}
+    \caption{Grado}
+  \end{subfigure}
+  \caption{Centralidades en Terroristas}
+  \label{fig:centralidad_terr}
+\end{figure}
+
+Los nodos con mayor centralidad de cada tipo se listan en el Cuadro~\ref{tabla-centralidades-terroristas}.
+
+\begin{table}[H]
+  \caption{Nodos con mayor centralidad -Terroristas}
+  \label{tabla-centralidades-terroristas}
+  \centering
+  \begin{tabular}{ccc|ccc}
+    \toprule
+    \multicolumn{3}{c|}{\textbf{Centralidad de intermediación}} & \multicolumn{3}{c}{\textbf{Centralidad de grado}} \\
+    \midrule
+    \textbf{Nodo} & \textbf{Valor} &       & \textbf{Nodo} & \textbf{Valor} &  \\
+    \midrule
+    48 & 0.2297 & & 0  & 0.4603 & \\
+    0  & 0.2009 & & 2  & 0.4286 & \\
+    2  & 0.1643 & & 6  & 0.3492 & \\
+    23 & 0.1377 & & 9  & 0.2857 & \\
+    6  & 0.1371 & & 24 & 0.2698 & \\
+    21 & 0.1262 & & 15 & 0.2540 & \\
+    17 & 0.1189 & & 17 & 0.2540 & \\
+    16 & 0.0900 & &    &        & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+
+
+
+El análisis de centralidades aporta información relevante sobre la estructura interna de las redes:
+
+La centralidad de intermediación revela qué nodos actúan como puentes para el flujo de información entre distintas partes de la red, siendo cruciales para la comunicación intercomunitaria. El nodo 48 tiene el máximo valor de centralidad por intermediación, aunque su valor de centralidad de grado es bajo. Por lo que concluimos que este nodo, de alta centralidad por intermediaciones, no necesariamente tiene muchas conexiones, pero sí conecta grupos separados, funcionando como intermediario de dos posibles comunidades (Figura~\ref{fig:centralidad_terr}).
+
+Por otro lado, la centralidad de grado permite identificar a los individuos con mayor número de conexiones directas, es decir, aquellos con mayor ''popularidad'' o contacto dentro de la red. En la red Terrorist, por ejemplo, estos nodos podrían representar actores con una posición clave en la operación logística. Se observa que los nodos con mayor centralidad de este tipo son el nodo 0 y 2, que se encuentran en la zona más densa de la red. Estos nodos también poseen un alto nivel de centralidad por intermediaciones, por lo que representan puntos de gran conexión y por los que circula mucho flujo de información.
+
+ No obstante, si bien estas medidas son útiles, ofrecen una visión limitada. Las centralidades no siempre reflejan otros factores importantes como el nivel de jerarquía, el liderazgo efectivo o el poder real dentro de una organización clandestina \cite{perliger2006}.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/centralidad_email_intermediacion.png}
+    \caption{Intermediación}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/centralidad_email_grado.png}
+    \caption{Grado}
+  \end{subfigure}
+  \caption{Centralidades en emailGiant. El tamaño usa la raíz cuadrada de la centralidad para que los nodos de valores intermedios sigan siendo visibles.}
+  \label{fig:centralidad_email}
+\end{figure}
+
+En el grafo de emailGiant, al tener gran cantidad de nodos, la información visual se dificulta, pero podemos observar los nodos con mayor valor de cada centralidad (Figura~\ref{fig:centralidad_email} y Cuadro~\ref{tabla-centralidades-email}).
+
+\begin{table}[H]
+  \caption{Nodos con mayor centralidad -emailGiant}
+  \label{tabla-centralidades-email}
+  \centering
+  \begin{tabular}{ccc|ccc}
+    \toprule
+    \multicolumn{3}{c|}{\textbf{Centralidad de intermediación}} & \multicolumn{3}{c}{\textbf{Centralidad de grado}} \\
+    \midrule
+    \textbf{Nodo} & \textbf{Valor} &       & \textbf{Nodo} & \textbf{Valor} &  \\
+    \midrule
+    160 & 0.0908 & & 160 & 0.3503 & \\
+    86  & 0.0393 & & 121 & 0.2355 & \\
+    5   & 0.0322 & & 82  & 0.2345 & \\
+    82  & 0.0290 & & 107 & 0.2223 & \\
+    121 & 0.0289 & & 86  & 0.2193 & \\
+         &        & & 62  & 0.2173 & \\
+         &        & & 434 & 0.1858 & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+En este grafo, caracterizado por el número elevado de nodos, la mayoría de ellos tienen valores bajos de intermediación, lo cual es normal, ya que hay muchísimos caminos posibles entre pares de nodos, y muy pocos nodos concentran el tráfico. En cambio, la centralidad de grado escala más rápido en grafos grandes. Hay más nodos con valores relativamente medio-altos de centralidad de grado, por lo que podríamos pensar la existencia de hubs o nodos muy conectados, lo que coincide con el análisis del punto anterior en donde se observó la presencia de muchos nodos de grados medios y altos. 
+
+
+\subsection{Análisis de robustez de los grafos}
+
+Para cuantificar la robustez estructural de las redes ante diferentes escenarios de perturbación, se implementó un procedimiento basado en la eliminación progresiva de enlaces asociados a nodos, desconectando al nodo de la red. Esta aproximación permite evaluar la degradación funcional sin modificar el conjunto de nodos activos.
+
+En cada iteración, se calculan dos indicadores clave:
+
+\begin{itemize}
+    \item \textbf{Tamaño relativo de la componente gigante} ($N_g/N$): proporción de nodos que permanecen conectados dentro del mayor componente conexo respecto del número total original.
+    \item \textbf{Eficiencia global}: medida de la eficiencia promedio de la comunicación entre todos los pares de nodos, considerando las longitudes de los caminos más cortos en la red restante.
+\end{itemize}
+
+Este análisis se repite para tres estrategias distintas de eliminación de enlaces: aleatoria (fallos no dirigidos), según centralidad de grado del nodo y según centralidad de intermediación del nodo (ataques dirigidos). La comparación entre estas estrategias permite caracterizar la vulnerabilidad diferencial de las redes ante perturbaciones espontáneas versus ataques estructurados.
+
+La Figura~\ref{fig:robustez_comparacion} muestra ambas redes lado a lado. Como tienen tamaños muy distintos (64 y 986 nodos), el eje horizontal indica la fracción de nodos cuyos enlaces se eliminaron, lo que permite comparar las curvas directamente.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figuras_nuevas/robustez_comparacion.png}
+  \caption{Robustez estructural de TerroristUnweighted (izquierda) y emailGiant (derecha) frente a tres estrategias de eliminación de enlaces: tamaño relativo de la componente gigante (arriba) y eficiencia global (abajo).}
+  \label{fig:robustez_comparacion}
+\end{figure}
+
+\subsubsection{Robustez en red Terroristas}
+
+
+% La curva azul ($N_g/N$) disminuye lentamente conforme eliminamos nodos al azar. La curva roja (eficiencia global) también baja, pero de forma más estable (Figura "Título de la figura entre comillas sin número").
+
+% La red es bastante robusta a fallos aleatorios: eliminar nodos cualesquiera no rompe la conectividad de golpe. Esto es típico de redes con hubs: si no se eliminan los nodos más conectados, la red sobrevive bastante tiempo. 
+
+% Cuando se eliminan los nodos con mayor grado (más conexiones), $N_g/N$ cae rápidamente, y la eficiencia global también. Atacar los hubs destruye rápidamente la red. Esto confirma que la estructura depende mucho de unos pocos nodos muy conectados.
+
+% Eliminando nodos con mayor centralidad de intermediación (nodos que "unen" caminos), el comportamiento es similar al de grado: caída rápida. Los nodos que permiten la comunicación eficiente entre partes distintas de la red también son críticos.
+
+% En este caso, grado e intermediación parecen identificar nodos importantes bastante similares (lo cual pasa en redes pequeñas o densas). La red es robusta frente a fallos aleatorios, pero frágil ante ataques dirigidos. La estructura depende fuertemente de unos pocos nodos clave (los hubs y los nodos puente).
+
+% prueba
+
+Como se observa en la Figura~\ref{fig:robustez_comparacion} (columna izquierda), al eliminar nodos al azar (línea azul), el tamaño relativo de la componente gigante ($N_g/N$) disminuye de forma progresiva, evidenciando cierta resiliencia frente a fallos aleatorios. La eficiencia global cae también de forma suave, lo que sugiere que la red puede tolerar pérdidas no dirigidas sin un colapso inmediato.
+
+En contraste, los ataques dirigidos —tanto por grado (línea naranja) como por intermediación (línea verde)— provocan una caída abrupta de $N_g/N$ y de la eficiencia global. Esto revela que la red está fuertemente sostenida por unos pocos nodos clave, cuya eliminación fragmenta rápidamente la estructura. El comportamiento similar entre grado e intermediación sugiere que los nodos más conectados también ocupan posiciones centrales en la red, función común en redes pequeñas o densas.
+
+La red de terroristas presenta una alta robustez ante fallos aleatorios, pero una alta fragilidad estructural frente a ataques dirigidos, lo que concuerda con redes altamente organizadas y dependientes de hubs o nodos puente. Estos resultados coinciden con hallazgos previos en análisis de redes terroristas, donde la centralidad de ciertos actores los vuelve puntos críticos para la cohesión estructural de la red~\cite{perliger2006}.
+
+% fin prueba
+
+
+\subsubsection{Robustez en red Email-EU}                      
+
+
+La red emailGiant muestra una disminución progresiva y casi lineal del tamaño de la componente gigante bajo eliminación aleatoria (Figura~\ref{fig:robustez_comparacion}, columna derecha). Esto sugiere una estructura robusta frente a fallos no dirigidos, característica de redes complejas con redundancia estructural.
+
+Sin embargo, al aplicar estrategias dirigidas (grado o intermediación), se observa una caída mucho más acelerada tanto en $N_g/N$ como en la eficiencia global. Las curvas de grado e intermediación casi se superponen, con la intermediación apenas más dañina, y ambas llevan la componente gigante prácticamente a cero al eliminar cerca de la mitad de los nodos.
+
+Este comportamiento es coherente con redes con hubs múltiples y estructuras descentralizadas, como las redes libres de escala descritas por Barabási-Albert~\cite{BA}, donde la conectividad general persiste ante fallos aleatorios pero colapsa ante ataques a nodos clave. A diferencia de la red Terroristas, la red Email-EU tolera mejor los ataques dirigidos durante más tiempo, aunque termina cediendo ante ataques suficientemente prolongados.
+
+
+% Este comportamiento es coherente con redes con hubs múltiples y estructuras descentralizadas: aunque la red no depende exclusivamente de unos pocos nodos, su conectividad se degrada sustancialmente cuando se eliminan los más relevantes. A diferencia de la red Terroristas, la red Email-EU tolera mejor los ataques dirigidos durante más tiempo, aunque termina cediendo ante ataques suficientemente prolongados.
+
+Con el eje expresado en fracción de nodos la diferencia se ve directamente: en Terroristas, atacar el 25\% de los nodos más centrales deja la componente gigante por debajo del 40\% de la red, mientras que en Email eso recién ocurre al atacar cerca del 40\% de los nodos. En conjunto, los resultados reflejan que la red Email-EU posee una robustez superior a la red Terroristas, aunque sigue siendo vulnerable ante ataques estratégicos sobre nodos de alta centralidad.
+
+% El cociente $N_g/N$ (emailGiant) disminuye de manera bastante lineal y lenta conforme se eliminan nodos al azar. La eficiencia global baja, pero de forma más gradual que $N_g/N$ (Figura "Título de la figura entre comillas sin número").
+
+% La red de emails es robusta frente a fallos aleatorios: eliminar nodos de forma random no rompe rápidamente la red. Solo cuando se eliminan muchos nodos (700–900) comienza a colapsar de forma abrupta.
+
+% $N_g/N$ y la eficiencia global descienden más rápido al eliminar nodos con mayor cantidad de conexiones. 
+% Atacar los nodos de mayor grado deteriora mucho más rápido la estructura. Aunque no se destruye tan súbitamente como en la red de terroristas, se nota un efecto fuerte: a partir de ~400–500 nodos eliminados la red casi desaparece. Esto está en sintonía con el análisis de la distribución de grado realizado en la primera sección donde se observó que hay una cantidad significativa de nodos de grado medio-alto. 
+
+% Eliminando nodos de alta intermediación ($C_b$), el comportamiento es parecido al de grado, aunque un poco más gradual.
+
+% Los nodos que sirven de puente entre diferentes partes de la red también son fundamentales. Aquí, la intermediación y el grado afectan de manera complementaria, pero no son idénticos: la caída es un poco más suave. La red de emails es robusta a fallos aleatorios, resistiendo la eliminación de muchos nodos sin fragmentarse. Sin embargo, es vulnerable a ataques dirigidos contra nodos con alta centralidad de grado o intermediación. La estructura de la red depende de nodos clave, aunque no tanto como en el dataset terrorista.
+
+
+\subsection{Comunidades en los grafos}
+\label{sec:comunidades}
+\subsubsection{Partición óptima según modularidad para grafo de terroristas}
+
+El algoritmo de Girvan-Newman identificó 15 comunidades con una modularidad menor (0.396), lo que indica una división más granular pero menos eficaz en términos de cohesión interna \cite{girvan2002}. En la Figura~\ref{fig:com_terr}\subref{fig:com_terr_girvan} se puede observar que la red aparece más fragmentada, con comunidades pequeñas y conexiones entre ellas más difusas. Esta partición puede capturar subestructuras locales, pero presenta menor claridad en la separación global de la red \cite{newman2004}.
+
+El resultado de Girvan-Newman es subóptimo porque el algoritmo no busca maximizar la modularidad: en cada paso elimina el enlace de mayor intermediación y la partición se elige después, recorriendo todo el dendrograma. Los primeros cortes caen sobre los enlaces que unen al nodo 48 con el resto de la red (48-23, 48-21, 48-45) y sobre los que conectan nodos poco conectados con los hubs (0-18, 2-18). A medida que avanza, el algoritmo desprende nodos periféricos de a uno: 10 de las 15 comunidades de la partición óptima tienen uno o dos nodos. Esa fragmentación penaliza la modularidad frente a Louvain, que la optimiza directamente.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/comunidades_terr_gn.png}
+    \caption{Con algoritmo de Girvan-Newman con modularidad de 0.396}
+    \label{fig:com_terr_girvan}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/comunidades_terr_louvain.png}
+    \caption{Con algoritmo de Louvain con modularidad de 0.448}
+    \label{fig:com_terr_louvain}
+  \end{subfigure}
+  \caption{Comparación de las comunidades obtenidas -Terroristas}
+  \label{fig:com_terr}
+\end{figure}
+Por otro lado, el algoritmo de Louvain detectó 5 comunidades en la red Terroristas, con una modularidad de 0.448. Esta partición sugiere una estructura bien modular, donde los nodos están densamente conectados dentro de sus comunidades y presentan pocos enlaces entre grupos. La visualización en la Figura~\ref{fig:com_terr}\subref{fig:com_terr_louvain} refleja bloques claramente diferenciados, lo que indica cohesión interna en cada comunidad y una segmentación funcional de la red \cite{blondel2008}.
+
+Como Louvain depende del orden en que recorre los nodos, se repitió con 20 semillas: la partición obtenida tiene siempre 4 o 5 comunidades, con modularidad entre 0.437 y 0.449, por lo que el resultado es estable. También se aplicó Louvain a la red con pesos (cantidad de contactos entre personas): encuentra entre 4 y 6 comunidades, con modularidad media de 0.429, y la partición coincide en buena medida con la obtenida sin pesos (información mutua normalizada, NMI, de 0.78). Usar los pesos no cambia la estructura comunitaria general.
+
+\subsubsection{Partición óptima según modularidad para grafo de email-EU}
+Para la red de correos, recorrer el dendrograma completo de Girvan-Newman es costoso: la red tiene 16.064 enlaces y en cada paso se recalcula la intermediación de todos ellos. Una primera ejecución limitaba el recorrido a 20 iteraciones y se detenía en la primera caída de la modularidad. Así se obtenía una partición en dos grupos, de 980 y 6 nodos, con modularidad casi nula (0.0006): el corte se producía cuando el algoritmo apenas había desprendido unos pocos nodos. Por eso se recorrió el dendrograma completo con la implementación de igraph, lo que llevó unos 25 minutos.
+
+Aun así, la mejor partición de Girvan-Newman tiene una modularidad de 0.092 y 712 comunidades, de las cuales 707 tienen uno o dos nodos; las mayores tienen 193, 53 y 20 nodos (Figura~\ref{fig:com_email}\subref{fig:com_email_girvan}). La curva de modularidad (Figura~\ref{fig:gn_curva_email}) muestra que durante las primeras 200 divisiones el algoritmo solo desprende nodos periféricos, sin que la modularidad supere 0.002. En una red con muchos caminos alternativos entre pares de nodos, la intermediación de los enlaces está repartida y ningún corte separa grupos grandes, de modo que Girvan-Newman no es un método adecuado para esta red \cite{girvan2002}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.75\textwidth]{figuras_nuevas/girvan_newman_curva_email.png}
+  \caption{Modularidad de las particiones del dendrograma completo de Girvan-Newman en emailGiant, según la cantidad de comunidades. La línea punteada indica la modularidad de Louvain como referencia.}
+  \label{fig:gn_curva_email}
+\end{figure}
+
+En contraste, el algoritmo de Louvain detectó 7 comunidades con una modularidad superior (0.416); repetido con 20 semillas, encuentra 7.6 comunidades en promedio con una modularidad de $0.414 \pm 0.001$. Este valor refleja una partición más coherente desde el punto de vista estructural, donde los nodos tienden a concentrar sus conexiones dentro de sus respectivas comunidades. La visualización en la Figura~\ref{fig:com_email}\subref{fig:com_email_louvain} muestra conglomerados bien diferenciados, lo que indica una segmentación más funcional de la red. La visualización muestra una estructura bien dividida en grupos, donde los nodos de cada comunidad están fuertemente conectados entre sí y tienen pocas conexiones con otros grupos \cite{blondel2008}.
+
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/comunidades_email_gn.png}
+    \caption{Con algoritmo de Girvan-Newman completo, modularidad de 0.092 (en gris, los nodos fuera de las cinco comunidades mayores)}
+    \label{fig:com_email_girvan}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \includegraphics[width=\textwidth]{figuras_nuevas/comunidades_email_louvain.png}
+    \caption{Con algoritmo de Louvain con modularidad de 0.416}
+    \label{fig:com_email_louvain}
+  \end{subfigure}
+  \caption{Comparación de las comunidades obtenidas -emailGiant}
+  \label{fig:com_email}
+\end{figure}
+
+Las etiquetas de departamento permiten contrastar las comunidades con la estructura formal de la institución (Cuadro~\ref{tabla-departamentos} y Figura~\ref{fig:email_departamentos}). Tomados como partición, los 42 departamentos tienen una modularidad de 0.288: la comunicación por correo se concentra dentro de cada departamento, pero no se reduce a ellos. Louvain encuentra una partición más modular (0.414) con muchas menos comunidades, porque agrupa departamentos que se escriben entre sí. La coincidencia con los departamentos es moderada (NMI de 0.58, índice de Rand ajustado, ARI, de 0.30), y 33 de los 42 departamentos tienen al menos el 80\% de sus miembros dentro de una misma comunidad: las comunidades de Louvain son, en su mayoría, uniones de departamentos completos. Dos de ellas corresponden casi por completo a un solo departamento (el mayoritario representa el 95\% y el 74\% de sus miembros), mientras que la mayor, de 296 personas, reúne 30 departamentos sin que ninguno supere el 17\%. Girvan-Newman alcanza una NMI similar (0.60) solo porque separa cientos de nodos sueltos, y la NMI tiende a favorecer las particiones con muchos grupos; su ARI de 0.07 muestra que en la práctica no recupera los departamentos.
+
+\begin{table}[H]
+  \caption{Comparación de las particiones de emailGiant con los departamentos reales (Louvain: media y desvío de 20 semillas).}
+  \label{tabla-departamentos}
+  \centering
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Partición} & \textbf{Comunidades} & \textbf{Modularidad} & \textbf{NMI} & \textbf{ARI} \\
+    \midrule
+    Departamentos reales   & 42                & 0.288               & 1                   & 1 \\
+    Girvan-Newman completo & 712               & 0.092               & 0.599               & 0.067 \\
+    Louvain                & $7.6 \pm 0.6$     & $0.414 \pm 0.001$   & $0.579 \pm 0.017$   & $0.300 \pm 0.030$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figuras_nuevas/comunidades_email_departamentos_vs_louvain.png}
+  \caption{emailGiant coloreada según los departamentos reales (izquierda; los 20 más grandes en color, el resto en gris) y según las comunidades de Louvain (derecha), sobre el mismo layout.}
+  \label{fig:email_departamentos}
+\end{figure}
+
+Para concluir este capítulo, ambas redes, la de terroristas y la de correos electrónicos, presentan con Louvain modularidades cercanas a 0.4. Esto sugiere que, en ambos casos, los nodos tienden a agruparse en comunidades bien definidas \cite{blondel2008}, con muchas conexiones internas y pocas hacia otros grupos. En términos estructurales, ambas redes comparten un patrón de organización similar.
+
+
+
+\section{Conclusiones}
+Este trabajo permitió estudiar dos redes sociales de naturaleza muy diferente: una red clandestina (Terrorist) y una red institucional (Email-EU).
+ 
+A través de análisis y comparaciones con modelos prototipo, se observó que ambas redes presentan un alto coeficiente de clustering y distancias cortas, características propias de redes del tipo "small world". Sin embargo, difieren significativamente en su distribución de grados y en su respuesta a fallos o ataques. 
+
+La red de terroristas muestra una fuerte centralización en pocos nodos críticos, lo que la hace altamente vulnerable a ataques dirigidos, pero resistente a fallos aleatorios. Esta propiedad es coherente con la necesidad operativa de mantener la funcionalidad del grupo aun si se pierde parte de la red. 
+
+Por otro lado, la red de correos electrónicos presenta una estructura más distribuida, con muchos nodos de grado medio-alto, lo que le confiere una robustez mayor y una dependencia menos extrema de hubs individuales. 
+
+Estas diferencias reflejan las necesidades funcionales de cada tipo de red: en la clandestinidad, la eficiencia y la compartimentación priman; en entornos institucionales, la redundancia y la conectividad son más valoradas.
+
+Sin embargo, ambas redes comparten similitudes al evaluar su modularidad. En ambas se destaca la presencia de comunidades bien definidas, resaltando, así, la importancia de la estructura comunitaria como un rasgo fundamental en la organización de redes sociales, independientemente de su naturaleza clandestina o institucional. En Email-EU, además, las comunidades de Louvain reúnen en su mayoría departamentos completos, de modo que la estructura detectada refleja en buena medida la organización formal de la institución. El análisis también muestra que la elección del algoritmo importa: Girvan-Newman, que corta enlaces de alta intermediación en lugar de optimizar la modularidad, fragmenta ambas redes en nodos sueltos, y en la red de correos no logra encontrar una estructura comunitaria.
+
+El análisis de este trabajo demuestra cómo la estructura topológica de una red está profundamente ligada a su contexto social y funcional, y cómo herramientas de la teoría de redes complejas permiten revelar estas lógicas subyacentes.
+
+
+
+\begin{thebibliography}{1} % El parámetro {1} indica el ancho en dígitos para la numeración.
+
+\bibitem{zech2016}
+Zech, S. T., \& Gabbay, M. (2016). Social Network Analysis in the Study of Terrorism and Insurgency. \textit{International Studies Review}, 18(2).
+
+\bibitem{clark2016}
+Clark, C. R. (2016). \textit{Modeling and Analysis of Clandestine Networks}. Air Force Institute of Technology. \url{https://scholar.afit.edu/etd/3772/}
+
+\bibitem{campbell2016}
+Campbell, J. A. (2016). Social Network Analysis with Content and Graphs. MIT Lincoln Laboratory. \url{https://www.ll.mit.edu/sites/default/files/publication/doc/social-network-analysis-content-graphs-campbell-ja-22727.pdf}
+
+\bibitem{diesner2005}
+Diesner, J., \& Carley, K. M. (2005). Using Network Text Analysis to Detect the Organizational Structure of Covert Networks. \textit{IEEE Intelligent Systems}, 20(5).
+
+\bibitem{isroset2022}
+Kumar, S., \& Gupta, M. (2022). Analyzing the Email Communication Network of a European Research Institution. \textit{International Journal of Scientific Research in Mathematical and Statistical Sciences}, 9(2), 56–61.
+
+\bibitem{mdpi2019}
+Clarke, R., \& Preece, J. (2019). A Network Analysis of Organizational Email Communication: Applications and Ethical Challenges. \textit{Social Sciences}, 8(11), 306. doi:10.3390/socsci8110306
+
+
+\bibitem{WS}
+Watts, D. J., \& Strogatz, S. H. (1998). Collective dynamics of ‘small-world’ networks. Nature, 393(6684).
+
+\bibitem{BA}
+Barabási, A.-L., \& Albert, R. (1999). Emergence of Scaling in Random Networks. Science, 286(5439).
+
+\bibitem{HK}
+Holme, P., \& Kim, B. J. (2002). Growing scale-free networks with tunable clustering. Physical Review E, 65(2), 026107.
+
+\bibitem{perliger2006}
+Perliger, A., \& Pedahzur, A. (2006). Social network analysis and counter-terrorism: measuring the impact of centrality.
+
+\bibitem{girvan2002}
+Girvan, M., \& Newman, M. E. J. (2002).
+Community structure in social and biological networks.
+\textit{Proceedings of the National Academy of Sciences}, 99(12), 7821–7826.
+
+\bibitem{newman2004}
+Newman, M. E. J. (2004).
+Fast algorithm for detecting community structure in networks.
+\textit{Physical Review E}, 69(6), 066133.
+
+\bibitem{blondel2008}
+Blondel, V. D., Guillaume, J. L., Lambiotte, R., \& Lefebvre, E. (2008).
+Fast unfolding of communities in large networks.
+\textit{Journal of Statistical Mechanics: Theory and Experiment}, 2008(10), P10008.
+
+
+\end{thebibliography}
+
+\end{document}
