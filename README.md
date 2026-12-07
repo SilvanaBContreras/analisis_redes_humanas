@@ -4,6 +4,8 @@
 
 **Autores:** Jessica Aquino, Pedro Cataño, Silvana Contreras y Christian Lombardo
 
+**Informe:** [PDF](informe/analisis_redes_humanas.pdf)
+
 ## Hallazgos principales
 
 - Las dos son redes de mundo pequeño: alto clustering (0,62 y 0,41) y distancias medias cortas (2,7 y 2,6). Ningún modelo clásico (Erdős-Rényi, Watts-Strogatz, Barabási-Albert, Holme-Kim) reproduce las dos propiedades a la vez.
