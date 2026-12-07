@@ -23,7 +23,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `DMCyT_sil_tutorial_Datasets_TP1_2025.ipynb` | Descripción de las redes, binarización y comparación con prototipos |
+| `a_descripcion_y_prototipos.ipynb` | Descripción de las redes, binarización y comparación con prototipos |
 | `c_analisis_centralidad.ipynb` | Centralidades de grado e intermediación |
 | `d_analisis_robustez.ipynb` | Robustez ante fallos aleatorios y ataques dirigidos |
 | `e_analisis_comunidades.ipynb` | Comunidades con Girvan-Newman y Louvain, comparación con departamentos |
